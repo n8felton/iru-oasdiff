@@ -1,0 +1,83 @@
+name: Monitor Iru OpenAPI spec
+
+on:
+  schedule:
+    # Daily at 19:17Z: 14:17 EST / 15:17 EDT, after the Wednesday noon Eastern release.
+    - cron: "17 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+env:
+  SPEC_URL: https://api-docs.iru.com/api/v2/openapi.json
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Sorted keys keep a key-order change from showing as a diff.
+      # The action reads files from the workspace, so new.json stays there (gitignored).
+      - name: Fetch live spec
+        id: fetch
+        run: |
+          curl -fsSL --retry 3 --max-time 30 "$SPEC_URL" | jq -S . > new.json
+          if cmp -s new.json openapi.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Format and level come from .oasdiff.yaml.
+      - name: Build changelog
+        if: steps.fetch.outputs.changed == 'true'
+        uses: oasdiff/oasdiff-action/changelog@4fc02a4f34e165ff69cb89d6f3e3794f6afeeb7a # v0.2.5
+        with:
+          base: openapi.json
+          revision: new.json
+          output-to-file: changelog.md
+          review: false
+          github-token: ""
+
+      - name: Commit new snapshot
+        if: steps.fetch.outputs.changed == 'true'
+        run: |
+          mv new.json openapi.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add openapi.json
+          git commit -m "iru spec: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push
+
+      # Drop the oasdiff boilerplate. If nothing remains, the change is cosmetic: no issue.
+      # GitHub limits an issue body to 65536 characters.
+      - name: Open issue
+        if: steps.fetch.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          grep -vE '^# API Changelog|^## API Changes$|^No (changes detected|changelog changes)$' changelog.md | sed '/./,$!d' | cat -s > body.md || true
+          if [ -z "$(tr -d '[:space:]' < body.md)" ]; then
+            echo "No semantic change. Skip the issue." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          sha=$(git rev-parse HEAD)
+          {
+            echo "Commit: https://github.com/$REPO/commit/$sha"
+            echo
+            head -c 60000 body.md
+          } > issue.md
+          cp issue.md "$GITHUB_STEP_SUMMARY"
+          gh issue create --repo "$REPO" \
+            --title "Iru API changed $(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --body-file issue.md
