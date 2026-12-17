@@ -1,6 +1,12 @@
 {
   "components": {
     "headers": {
+      "Allow": {
+        "description": "The methods the path supports.",
+        "schema": {
+          "type": "string"
+        }
+      },
       "ETag": {
         "description": "Identifies the surface's posture and exceptions. It changes when either changes, but not when another field such as `updated_at` does. Send it as `If-Match` when you update the surface.",
         "schema": {
@@ -60,6 +66,20 @@
         "schema": {
           "minimum": 0,
           "type": "integer"
+        }
+      },
+      "vulnmgmt_Retry-After": {
+        "description": "Seconds to wait before retrying.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "vulnmgmt_X-Request-Id": {
+        "description": "The request id. Include it when you contact support.",
+        "schema": {
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._-]{1,128}$",
+          "type": "string"
         }
       }
     },
@@ -131,6 +151,50 @@
           "description": "Items per page.",
           "maximum": 500,
           "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "vulnmgmt_X-Request-Id": {
+        "description": "An id for the request, returned in the `X-Request-Id` response header. If it is missing or does not match the pattern, a UUID is used.",
+        "in": "header",
+        "name": "X-Request-Id",
+        "required": false,
+        "schema": {
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._-]{1,128}$",
+          "type": "string"
+        }
+      },
+      "vulnmgmt_cursor": {
+        "description": "The page to return. Use the `next` link from the previous response's `Link` header, with the same filters. `limit` can change between pages.",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page to return. Use the `next` link from the previous response's `Link` header, with the same filters. `limit` can change between pages.",
+          "title": "Cursor"
+        }
+      },
+      "vulnmgmt_limit": {
+        "description": "The maximum number of items to return. Default 100.",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+          "default": 100,
+          "description": "The maximum number of items to return. Default 100.",
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Limit",
           "type": "integer"
         }
       }
@@ -517,6 +581,158 @@
       }
     },
     "schemas": {
+      "AcceptRiskRequest": {
+        "additionalProperties": false,
+        "examples": [
+          {
+            "comment": "Compensating control in place.",
+            "expires_at": "2026-12-10T16:00:00Z",
+            "ticket_url": "https://jira.example.com/browse/SEC-123"
+          }
+        ],
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "description": "The reason. It is shown in the audit log.",
+                "maxLength": 1000,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Comment"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "description": "When it expires: a future UTC date-time ending in `Z`. Omit it or send null for no expiry.",
+                "format": "date-time",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expires At"
+          },
+          "ticket_url": {
+            "anyOf": [
+              {
+                "description": "A link to a related ticket: an absolute `http` or `https` URL.",
+                "maxLength": 2048,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ticket Url"
+          }
+        },
+        "title": "AcceptRiskRequest",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "AcceptedRisk": {
+        "description": "A vulnerability's risk acceptance.",
+        "examples": [
+          {
+            "accepted_at": "2026-10-08T15:04:05.123456Z",
+            "accepted_by_user_id": "8f3c2a1e-4b7d-4c1a-9e2f-5a6b7c8d9e0f",
+            "comment": "Compensating control in place.",
+            "expires_at": "2026-12-10T16:00:00Z",
+            "ticket_url": "https://jira.example.com/browse/SEC-123",
+            "vulnerability_id": "CVE-2026-1234"
+          }
+        ],
+        "properties": {
+          "accepted_at": {
+            "description": "When the risk was accepted.",
+            "format": "date-time",
+            "title": "Accepted At",
+            "type": "string"
+          },
+          "accepted_by_user_id": {
+            "description": "The id of the user who accepted the risk. For an API token, the user who created it.",
+            "title": "Accepted By User Id",
+            "type": "string"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reason given for the acceptance.",
+            "title": "Comment"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the acceptance ends. Null when it does not.",
+            "title": "Expires At"
+          },
+          "ticket_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A link to the ticket that tracks the acceptance.",
+            "title": "Ticket Url"
+          },
+          "vulnerability_id": {
+            "description": "The vulnerability's id, as `vulnerability_id` in the list: a CVE id or a GHSA id.",
+            "title": "Vulnerability Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vulnerability_id",
+          "accepted_at",
+          "expires_at",
+          "accepted_by_user_id",
+          "ticket_url",
+          "comment"
+        ],
+        "title": "AcceptedRisk",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "AcceptedRiskData": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AcceptedRisk"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "AcceptedRiskData",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
       "AccessControlSection": {
         "additionalProperties": false,
         "description": "SSH allow-lists for user and group login.",
@@ -738,15 +954,11 @@
             "$ref": "#/components/schemas/AccessoryStorageAccessConfigurationCreate"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -2866,7 +3078,7 @@
             ]
           },
           "id": {
-            "description": "The app's catalog slug, such as `chatgpt`. It is URL-safe, does not change when the app is renamed, and is never reused. Once the app leaves this list because its last observing device was deleted, requests with its `id` can return 404.",
+            "description": "The app's catalog slug, such as `chatgpt`. It is URL-safe, does not change when the app is renamed, and is never reused. Once the app leaves this list, requests with its `id` can return 404.",
             "examples": [
               "chatgpt"
             ],
@@ -2916,7 +3128,7 @@
             "type": "string"
           },
           "observed_device_count": {
-            "description": "The number of distinct current devices where Iru detects the app now or that have it configured as a connector, or that used or were denied it in the last 30 days. The app stays in the list when this is 0.",
+            "description": "The number of distinct current devices where Iru detects the app now or that have it configured as a connector, or that used or were denied it in the last 30 days. It is 0 only for an app uninstalled from a current device since the start of the UTC hour 7 days ago, which leaves the list 7 days after that uninstall.",
             "examples": [
               42
             ],
@@ -3024,7 +3236,7 @@
             ]
           },
           "id": {
-            "description": "The app's catalog slug, such as `chatgpt`. It is URL-safe, does not change when the app is renamed, and is never reused. Once the app leaves this list because its last observing device was deleted, requests with its `id` can return 404.",
+            "description": "The app's catalog slug, such as `chatgpt`. It is URL-safe, does not change when the app is renamed, and is never reused. Once the app leaves this list, requests with its `id` can return 404.",
             "examples": [
               "chatgpt"
             ],
@@ -3074,7 +3286,7 @@
             "type": "string"
           },
           "observed_device_count": {
-            "description": "The number of distinct current devices where Iru detects the app now or that have it configured as a connector, or that used or were denied it in the last 30 days. The app stays in the list when this is 0.",
+            "description": "The number of distinct current devices where Iru detects the app now or that have it configured as a connector, or that used or were denied it in the last 30 days. It is 0 only for an app uninstalled from a current device since the start of the UTC hour 7 days ago, which leaves the list 7 days after that uninstall.",
             "examples": [
               42
             ],
@@ -3926,15 +4138,11 @@
             "$ref": "#/components/schemas/AirPlaySecurityConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "tv"
-            ],
-            "description": "Device families this item targets. Must be `[\"tv\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "tv",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -3959,6 +4167,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "AirPlay Security",
@@ -4068,12 +4277,7 @@
             "$ref": "#/components/schemas/AirPrintConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac",
-              "iphone",
-              "ipad"
-            ],
-            "description": "Device families this item targets. Accepted values are `\"mac\"`, `\"iphone\"`, and `\"ipad\"`. At least one value is required.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "mac",
@@ -4082,7 +4286,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -6494,12 +6697,7 @@
             "$ref": "#/components/schemas/AppLockConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "iphone",
-              "ipad",
-              "tv"
-            ],
-            "description": "Device families this item targets. Must be one or more of `[\"iphone\", \"ipad\", \"tv\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "iphone",
@@ -6508,7 +6706,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -6533,6 +6730,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "App Lock",
@@ -7353,15 +7551,11 @@
             "$ref": "#/components/schemas/AppStoreConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -9697,15 +9891,11 @@
             "$ref": "#/components/schemas/AutoAppConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -9751,6 +9941,7 @@
           "type",
           "name",
           "catalog_reference",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Auto App",
@@ -11041,7 +11232,7 @@
             "$ref": "#/components/schemas/BookmarkConfigurationRead"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. Must include at least one of `mac`, `iphone`, or `ipad`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "mac",
@@ -11050,7 +11241,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -11075,6 +11265,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Bookmark",
@@ -13517,15 +13708,11 @@
             "$ref": "#/components/schemas/ConferenceRoomDisplayConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "tv"
-            ],
-            "description": "Device families this item targets. Must be `[\"tv\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "tv",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -14875,15 +15062,11 @@
             ]
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -14943,6 +15126,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration",
           "liftoff"
         ],
@@ -15728,15 +15912,11 @@
             ]
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -15796,6 +15976,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration",
           "liftoff"
         ],
@@ -16030,7 +16211,7 @@
             "$ref": "#/components/schemas/CustomProfileConfigurationRead"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. At least one of `mac`, `iphone`, `ipad`, `tv`, or `vision`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "mac",
@@ -16041,7 +16222,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -16566,15 +16746,11 @@
             ]
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -16634,6 +16810,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration",
           "liftoff"
         ],
@@ -16962,7 +17139,7 @@
             "$ref": "#/components/schemas/CustomSettingsDeclarationsConfigurationRead"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. At least one of `mac`, `iphone`, `ipad`, `tv`, or `vision`. Each family gets its own copy of every declaration.",
+            "description": "Device families this item targets. Empty for an item that targets no family. Each family gets its own copy of every declaration.",
             "items": {
               "enum": [
                 "mac",
@@ -16973,7 +17150,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -17602,11 +17778,7 @@
             "$ref": "#/components/schemas/DefaultAppsConfigurationCreate"
           },
           "install_on_device_families": {
-            "default": [
-              "iphone",
-              "ipad"
-            ],
-            "description": "Device families this item targets. Must be one or both of `[\"iphone\", \"ipad\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "iphone",
@@ -17614,7 +17786,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -19663,7 +19834,7 @@
             "$ref": "#/components/schemas/DeviceNameConfigurationRead"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. Must include at least one of `mac`, `iphone`, `ipad`, `tv`, or `vision`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "mac",
@@ -19674,7 +19845,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -19699,6 +19869,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Device Name",
@@ -19796,15 +19967,11 @@
             "$ref": "#/components/schemas/DiskManagementConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -20268,15 +20435,11 @@
             "$ref": "#/components/schemas/EnergySaverConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -21367,15 +21530,11 @@
             "$ref": "#/components/schemas/EthernetConfigurationCreate"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -21721,6 +21880,183 @@
             "type": "object"
           }
         },
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "ExcludeDevicesRequest": {
+        "additionalProperties": false,
+        "examples": [
+          {
+            "comment": "Lab devices.",
+            "device_ids": [
+              "5d1e8a2c-3f4b-4a6d-9c7e-1b2a3c4d5e6f",
+              "a7c3e9b1-2d4f-4b6a-8c0e-3f5a7b9c1d2e"
+            ],
+            "expires_at": "2026-12-31T00:00:00Z",
+            "ticket_url": "https://jira.example.com/browse/IT-77"
+          }
+        ],
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "description": "The reason. It is shown in the audit log.",
+                "maxLength": 1000,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Comment"
+          },
+          "device_ids": {
+            "description": "The ids of the devices to exclude: 1 to 100. An id sent twice counts once.",
+            "items": {
+              "description": "A device's id.",
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[^\\x00]*$",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Device Ids",
+            "type": "array"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "description": "When it expires: a future UTC date-time ending in `Z`. Omit it or send null for no expiry.",
+                "format": "date-time",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expires At"
+          },
+          "ticket_url": {
+            "anyOf": [
+              {
+                "description": "A link to a related ticket: an absolute `http` or `https` URL.",
+                "maxLength": 2048,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ticket Url"
+          }
+        },
+        "required": [
+          "device_ids"
+        ],
+        "title": "ExcludeDevicesRequest",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "ExcludedDevice": {
+        "description": "A device excluded from vulnerability management.",
+        "examples": [
+          {
+            "comment": "Lab device.",
+            "device_id": "5d1e8a2c-3f4b-4a6d-9c7e-1b2a3c4d5e6f",
+            "excluded_at": "2026-10-19T16:00:00Z",
+            "excluded_by_user_id": "8f3c2a1e-4b7d-4c1a-9e2f-5a6b7c8d9e0f",
+            "expires_at": null,
+            "ticket_url": null
+          }
+        ],
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reason given for the exclusion.",
+            "title": "Comment"
+          },
+          "device_id": {
+            "description": "The device's id.",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "excluded_at": {
+            "description": "When the device was excluded.",
+            "format": "date-time",
+            "title": "Excluded At",
+            "type": "string"
+          },
+          "excluded_by_user_id": {
+            "description": "The id of the user who excluded the device. For an API token, the user who created it.",
+            "title": "Excluded By User Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the exclusion ends. Null when it does not.",
+            "title": "Expires At"
+          },
+          "ticket_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A link to the ticket that tracks the exclusion.",
+            "title": "Ticket Url"
+          }
+        },
+        "required": [
+          "device_id",
+          "excluded_at",
+          "expires_at",
+          "excluded_by_user_id",
+          "ticket_url",
+          "comment"
+        ],
+        "title": "ExcludedDevice",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "ExcludedDeviceList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ExcludedDevice"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "ExcludedDeviceList",
         "type": "object",
         "x-scalar-ignore": true
       },
@@ -22739,15 +23075,11 @@
             "$ref": "#/components/schemas/FileVaultConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -23425,15 +23757,11 @@
             "title": "Configuration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -24781,15 +25109,11 @@
             "$ref": "#/components/schemas/GatekeeperConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -27087,15 +27411,11 @@
             "$ref": "#/components/schemas/KernelExtensionConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -28017,15 +28337,11 @@
             "$ref": "#/components/schemas/LAPSConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -28050,6 +28366,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "LAPS",
@@ -29955,7 +30272,7 @@
             "$ref": "#/components/schemas/LegacyPasscodeConfigurationRead"
           },
           "install_on_device_families": {
-            "description": "Device families that get this item: one or more of `mac`, `iphone`, `ipad` and `vision`. Every family's settings can be read and edited whether or not it is targeted; `vision` needs its settings while it is targeted.",
+            "description": "Device families this item targets. Empty for an item that targets no family. Every family's settings can be read and edited whether or not it is targeted.",
             "items": {
               "enum": [
                 "mac",
@@ -31953,15 +32270,11 @@
             "$ref": "#/components/schemas/LiftoffConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -31986,6 +32299,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Liftoff",
@@ -32851,11 +33165,7 @@
             "$ref": "#/components/schemas/LockScreenMessageConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "iphone",
-              "ipad"
-            ],
-            "description": "Device families this item targets. Must be one or both of `[\"iphone\", \"ipad\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "iphone",
@@ -32863,7 +33173,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -33246,15 +33555,11 @@
             "$ref": "#/components/schemas/LoginAndBackgroundItemsConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -33279,6 +33584,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Login And Background Items",
@@ -34113,15 +34419,11 @@
             "$ref": "#/components/schemas/LoginWindowConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -34146,6 +34448,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Login Window",
@@ -35115,12 +35418,7 @@
             ]
           },
           "install_on_device_families": {
-            "default": [
-              "iphone",
-              "ipad",
-              "vision"
-            ],
-            "description": "Device families this item targets. Must be one or more of `[\"iphone\", \"ipad\", \"vision\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "iphone",
@@ -35129,7 +35427,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -35912,15 +36209,11 @@
             "$ref": "#/components/schemas/MigrationAssistantConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -38177,7 +38470,7 @@
             "$ref": "#/components/schemas/PasscodeConfigurationRead"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. Each family needs its section in `configuration`: `shared` is always required, `apple` for `mac`, `iphone`, `ipad` or `vision` (with `apple.mac` for `mac` and `apple.mobile` for `iphone`, `ipad` or `vision`), `windows`, `android` and `linux` for their own family.",
+            "description": "Device families this item targets. Empty for an item that targets no family. `configuration` holds a section for each targeted family.",
             "items": {
               "enum": [
                 "mac",
@@ -38189,7 +38482,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -39127,15 +39419,11 @@
             "$ref": "#/components/schemas/PassportConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -39160,6 +39448,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Passport",
@@ -41622,10 +41911,7 @@
             "$ref": "#/components/schemas/PrivacyConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Any non-empty subset of `mac`, `iphone`, and `ipad`. Each listed family must have applicable configuration: `mac` requires `app_access`, Mac app recommendations, or website recommendations; `iphone` and `ipad` require iPhone/iPad app recommendations or website recommendations.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "mac",
@@ -41634,7 +41920,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -43906,15 +44191,11 @@
             "$ref": "#/components/schemas/RecoveryPasswordConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -43939,6 +44220,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Recovery Password",
@@ -44752,6 +45034,68 @@
         "type": "object",
         "x-scalar-ignore": true
       },
+      "RiskAcceptanceDetails": {
+        "properties": {
+          "accepted_at": {
+            "description": "When the risk was accepted.",
+            "format": "date-time",
+            "title": "Accepted At",
+            "type": "string"
+          },
+          "accepted_by_user_id": {
+            "description": "The id of the user who accepted the risk. For an API token, the user who created it.",
+            "title": "Accepted By User Id",
+            "type": "string"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reason given for the acceptance.",
+            "title": "Comment"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the acceptance ends. Null when it does not.",
+            "title": "Expires At"
+          },
+          "ticket_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A link to the ticket that tracks the acceptance.",
+            "title": "Ticket Url"
+          }
+        },
+        "required": [
+          "accepted_at",
+          "expires_at",
+          "accepted_by_user_id",
+          "ticket_url",
+          "comment"
+        ],
+        "title": "RiskAcceptanceDetails",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
       "RiskLevel": {
         "enum": [
           "elevated",
@@ -45320,15 +45664,11 @@
             "$ref": "#/components/schemas/SSHConfigurationCreate"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -45813,7 +46153,7 @@
             "title": "Configuration"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. At least one of `mac`, `iphone`, `ipad`, or `vision`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "mac",
@@ -45847,6 +46187,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "SSO Extension",
@@ -45958,7 +46299,7 @@
             "$ref": "#/components/schemas/SafariExtensionsConfiguration"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. At least one of `mac`, `iphone` or `ipad`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "mac",
@@ -45967,7 +46308,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -47202,7 +47542,7 @@
             "$ref": "#/components/schemas/ScepConfigurationRead"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. Each family needs its section in `configuration`: `shared` is always required, `apple` for `mac`, `iphone`, `ipad`, `tv` or `vision`, `windows` and `linux` for their own family. `windows` and `linux` need the platform enabled for the tenant.",
+            "description": "Device families this item targets. Empty for an item that targets no family. `configuration` holds a section for each targeted family.",
             "items": {
               "enum": [
                 "mac",
@@ -47214,7 +47554,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -48193,15 +48532,11 @@
             "$ref": "#/components/schemas/ScreenSaverConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -49009,7 +49344,7 @@
             "$ref": "#/components/schemas/SetupAssistantConfiguration"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. At least one of `mac`, `iphone`, or `ipad`. At least one of these families must have a corresponding configuration entry.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "mac",
@@ -49018,7 +49353,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -49318,6 +49652,26 @@
         "type": "object",
         "x-scalar-ignore": true
       },
+      "ShowExcludedDevicesValue": {
+        "enum": [
+          "yes",
+          "no",
+          "only"
+        ],
+        "title": "ShowExcludedDevicesValue",
+        "type": "string",
+        "x-scalar-ignore": true
+      },
+      "ShowOfflineDevicesValue": {
+        "enum": [
+          "yes",
+          "no",
+          "only"
+        ],
+        "title": "ShowOfflineDevicesValue",
+        "type": "string",
+        "x-scalar-ignore": true
+      },
       "SignedNdaDownload": {
         "description": "A time-limited URL for one account's signed NDA.",
         "properties": {
@@ -49615,10 +49969,7 @@
             "$ref": "#/components/schemas/SoftwareUpdateConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Accepted values are `\"mac\"`, `\"iphone\"`, `\"ipad\"`, `\"tv\"`, and `\"vision\"`. At least one value is required.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "mac",
@@ -49629,7 +49980,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -50918,15 +51268,11 @@
             "$ref": "#/components/schemas/SystemExtensionConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -51595,15 +51941,11 @@
             "$ref": "#/components/schemas/SystemPreferencesConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "mac"
-            ],
-            "description": "Device families this item targets. Must be `[\"mac\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "mac",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -52910,15 +53252,11 @@
             "$ref": "#/components/schemas/AppleManagedOsConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "tv"
-            ],
-            "description": "Device families this item targets. Must be `[\"tv\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "tv",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -52952,6 +53290,7 @@
           "type",
           "name",
           "catalog_reference",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "tvOS Managed Os",
@@ -54116,6 +54455,788 @@
         "type": "object",
         "x-scalar-ignore": true
       },
+      "VulnerabilityDetails": {
+        "description": "A vulnerability with its advisory record and risk acceptance.",
+        "examples": [
+          {
+            "advisory": "osv",
+            "cvss_score": 7.2,
+            "description": "Command injection in lodash ...",
+            "device_count": 3,
+            "first_detected_at": "2026-09-03T08:11:00Z",
+            "known_exploited": false,
+            "modified_at": "2026-09-02T11:30:00Z",
+            "published_at": "2021-02-15T11:28:00Z",
+            "recommendations": "Update to 4.17.21 or later.",
+            "reference_url": "https://osv.dev/vulnerability/GHSA-4w2j-2rg4-5mjw",
+            "related_ids": [
+              "CVE-2021-23337"
+            ],
+            "remediated_at": null,
+            "risk_acceptance": {
+              "accepted_at": "2026-09-10T16:00:00Z",
+              "accepted_by_user_id": "8f3c2a1e-4b7d-4c1a-9e2f-5a6b7c8d9e0f",
+              "comment": "Compensating control in place.",
+              "expires_at": "2026-12-10T16:00:00Z",
+              "ticket_url": "https://jira.example.com/browse/SEC-123"
+            },
+            "severity": "high",
+            "status": "risk_accepted",
+            "vulnerability_id": "GHSA-4w2j-2rg4-5mjw"
+          }
+        ],
+        "properties": {
+          "advisory": {
+            "description": "Where the vulnerability's record comes from. `nvd`: the NIST National Vulnerability Database, for a CVE. `osv`: the OSV database, for a GitHub Security Advisory.",
+            "enum": [
+              "nvd",
+              "osv"
+            ],
+            "title": "Advisory",
+            "type": "string"
+          },
+          "cvss_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The CVSS base score, 0 to 10. Null when the advisory has none.",
+            "title": "Cvss Score"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The advisory's description. Plain text for a CVE. It may be Markdown for an `osv` advisory.",
+            "title": "Description"
+          },
+          "device_count": {
+            "description": "How many devices the vulnerability is detected on now.",
+            "title": "Device Count",
+            "type": "integer"
+          },
+          "first_detected_at": {
+            "description": "When the vulnerability was first detected on a device.",
+            "format": "date-time",
+            "title": "First Detected At",
+            "type": "string"
+          },
+          "known_exploited": {
+            "description": "Whether the vulnerability is in the CISA Known Exploited Vulnerabilities (KEV) catalog. The catalog lists CVEs, so an `osv` advisory takes the value of the first id in `related_ids`.",
+            "title": "Known Exploited",
+            "type": "boolean"
+          },
+          "modified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the advisory record last changed.",
+            "title": "Modified At"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the advisory was published.",
+            "title": "Published At"
+          },
+          "recommendations": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How to remediate the vulnerability. An `osv` advisory takes those of the first id in `related_ids`.",
+            "title": "Recommendations"
+          },
+          "reference_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A link to the advisory record.",
+            "title": "Reference Url"
+          },
+          "related_ids": {
+            "description": "The other ids of the same vulnerability: for an `osv` advisory, the CVEs it describes. Always empty for an `nvd` advisory (a CVE).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Related Ids",
+            "type": "array"
+          },
+          "remediated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the vulnerability was last remediated on every device. Null while detected.",
+            "title": "Remediated At"
+          },
+          "risk_acceptance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskAcceptanceDetails"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The acceptance in force. Set only when `status` is `risk_accepted`."
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The CVSS severity. Null when the advisory has none.",
+            "title": "Severity"
+          },
+          "status": {
+            "description": "`active`: detected and not accepted. `risk_accepted`: detected, and the risk is accepted. `remediated`: no longer detected on any device.",
+            "enum": [
+              "active",
+              "risk_accepted",
+              "remediated"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "vulnerability_id": {
+            "description": "The vulnerability's id: a CVE id such as `CVE-2026-1234`, or a GitHub Security Advisory id such as `GHSA-4w2j-2rg4-5mjw`.",
+            "title": "Vulnerability Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vulnerability_id",
+          "advisory",
+          "related_ids",
+          "severity",
+          "cvss_score",
+          "known_exploited",
+          "status",
+          "device_count",
+          "first_detected_at",
+          "remediated_at",
+          "description",
+          "recommendations",
+          "reference_url",
+          "published_at",
+          "modified_at",
+          "risk_acceptance"
+        ],
+        "title": "VulnerabilityDetails",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "VulnerabilityDetailsData": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/VulnerabilityDetails"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "VulnerabilityDetailsData",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "VulnerabilityDetectionItem": {
+        "description": "A vulnerability detected now in one piece of software on one of the tenant's devices.",
+        "examples": [
+          {
+            "advisory": "nvd",
+            "bundle_id": "com.google.Chrome",
+            "device_id": "5d1e8a2c-3f4b-4a6d-9c7e-1b2a3c4d5e6f",
+            "first_detected_at": "2026-09-03T08:11:00Z",
+            "id": "9b2d4c1e7f3a5b6c8d0e2f4a6b8c0d1e",
+            "os_type": "macos",
+            "software_name": "Google Chrome",
+            "software_path": "/Applications/Google Chrome.app",
+            "software_type": "application",
+            "software_version": "118.0.5993.70",
+            "vulnerability_id": "CVE-2026-1234"
+          }
+        ],
+        "properties": {
+          "advisory": {
+            "description": "Where the vulnerability's record comes from, as `advisory` in the vulnerability list. `nvd`: the NIST National Vulnerability Database, for a CVE. `osv`: the OSV database, for a GitHub Security Advisory.",
+            "enum": [
+              "nvd",
+              "osv"
+            ],
+            "title": "Advisory",
+            "type": "string"
+          },
+          "bundle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The bundle identifier of a macOS application. Null for anything else.",
+            "title": "Bundle Id"
+          },
+          "device_id": {
+            "description": "The device the vulnerability is detected on.",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "first_detected_at": {
+            "description": "When the vulnerability was first detected here.",
+            "format": "date-time",
+            "title": "First Detected At",
+            "type": "string"
+          },
+          "id": {
+            "description": "The detection's id. An application or package detection gets a new id when the installed version changes. An operating system detection keeps its id across operating system updates.",
+            "title": "Id",
+            "type": "string"
+          },
+          "os_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "macos",
+                  "windows"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The device's operating system. Null when unknown.",
+            "title": "Os Type"
+          },
+          "software_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name of the vulnerable software.",
+            "title": "Software Name"
+          },
+          "software_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the software is installed on the device. Null for a package and when unknown.",
+            "title": "Software Path"
+          },
+          "software_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "application",
+                  "operating_system"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`application`: an installed application or package. `operating_system`: the device's operating system. Null when unknown.",
+            "title": "Software Type"
+          },
+          "software_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The installed version of the vulnerable software.",
+            "title": "Software Version"
+          },
+          "vulnerability_id": {
+            "description": "The detected vulnerability, as `vulnerability_id` in the vulnerability list: a CVE id, or a GitHub Security Advisory id for a package.",
+            "title": "Vulnerability Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "vulnerability_id",
+          "advisory",
+          "device_id",
+          "software_type",
+          "software_name",
+          "software_version",
+          "software_path",
+          "bundle_id",
+          "os_type",
+          "first_detected_at"
+        ],
+        "title": "VulnerabilityDetectionItem",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "VulnerabilityDetectionItemData": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/VulnerabilityDetectionItem"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "VulnerabilityDetectionItemData",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "VulnerabilityDetectionItemList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/VulnerabilityDetectionItem"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "VulnerabilityDetectionItemList",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "VulnerabilityDevice": {
+        "description": "A device with vulnerability detections, and how many active vulnerabilities it has.",
+        "examples": [
+          {
+            "asset_tag": "IT-00412",
+            "blueprint_id": "a3f1c2d4-5b6e-4f70-8a9b-0c1d2e3f4a5b",
+            "blueprint_name": "Engineering",
+            "critical_count": 2,
+            "device_id": "5d1e8a2c-3f4b-4a6d-9c7e-1b2a3c4d5e6f",
+            "exploit_count": 1,
+            "high_count": 5,
+            "low_count": 1,
+            "medium_count": 9,
+            "model": "MacBook Pro (14-inch, 2023)",
+            "name": "Jane's MacBook Pro",
+            "os_type": "macos",
+            "os_version": "15.1",
+            "serial_number": "C02XL0GHJGH5",
+            "status": "active",
+            "total_count": 17,
+            "user_id": "8f3c2a1e-4b7d-4c1a-9e2f-5a6b7c8d9e0f"
+          }
+        ],
+        "properties": {
+          "asset_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The device's asset tag.",
+            "title": "Asset Tag"
+          },
+          "blueprint_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The id of the device's blueprint.",
+            "title": "Blueprint Id"
+          },
+          "blueprint_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name of the device's blueprint.",
+            "title": "Blueprint Name"
+          },
+          "critical_count": {
+            "description": "Active vulnerabilities with critical severity. Each vulnerability id counts once, however many detections it has on the device. When a GitHub Security Advisory and a CVE it aliases are both detected on the device, they are two ids and count twice.",
+            "title": "Critical Count",
+            "type": "integer"
+          },
+          "device_id": {
+            "description": "The device's id.",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "exploit_count": {
+            "description": "Active vulnerabilities in the CISA Known Exploited Vulnerabilities (KEV) catalog. Each vulnerability id counts once, however many detections it has on the device. When a GitHub Security Advisory and a CVE it aliases are both detected on the device, they are two ids and count twice.",
+            "title": "Exploit Count",
+            "type": "integer"
+          },
+          "high_count": {
+            "description": "Active vulnerabilities with high severity. Each vulnerability id counts once, however many detections it has on the device. When a GitHub Security Advisory and a CVE it aliases are both detected on the device, they are two ids and count twice.",
+            "title": "High Count",
+            "type": "integer"
+          },
+          "low_count": {
+            "description": "Active vulnerabilities with low severity. Each vulnerability id counts once, however many detections it has on the device. When a GitHub Security Advisory and a CVE it aliases are both detected on the device, they are two ids and count twice.",
+            "title": "Low Count",
+            "type": "integer"
+          },
+          "medium_count": {
+            "description": "Active vulnerabilities with medium severity. Each vulnerability id counts once, however many detections it has on the device. When a GitHub Security Advisory and a CVE it aliases are both detected on the device, they are two ids and count twice.",
+            "title": "Medium Count",
+            "type": "integer"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The device model.",
+            "title": "Model"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The device's name.",
+            "title": "Name"
+          },
+          "os_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The device's operating system: `macos` or `windows`.",
+            "title": "Os Type"
+          },
+          "os_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The device's operating system version.",
+            "title": "Os Version"
+          },
+          "serial_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The device's serial number.",
+            "title": "Serial Number"
+          },
+          "status": {
+            "description": "`active` when the device has an active vulnerability, `risk_accepted` when every one is.",
+            "enum": [
+              "active",
+              "risk_accepted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_count": {
+            "description": "Active vulnerabilities: CVEs and GitHub Security Advisories. Risk accepted ones are not counted. Each vulnerability id counts once, however many detections it has on the device. When a GitHub Security Advisory and a CVE it aliases are both detected on the device, they are two ids and count twice.",
+            "title": "Total Count",
+            "type": "integer"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The id of the user assigned to the device.",
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "device_id",
+          "name",
+          "serial_number",
+          "model",
+          "os_type",
+          "os_version",
+          "blueprint_id",
+          "blueprint_name",
+          "user_id",
+          "asset_tag",
+          "exploit_count",
+          "critical_count",
+          "high_count",
+          "medium_count",
+          "low_count",
+          "total_count",
+          "status"
+        ],
+        "title": "VulnerabilityDevice",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "VulnerabilityDeviceList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/VulnerabilityDevice"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "VulnerabilityDeviceList",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "VulnerabilitySummary": {
+        "description": "A vulnerability detected on at least one of the tenant's devices, or once detected and now remediated.",
+        "examples": [
+          {
+            "advisory": "nvd",
+            "cvss_score": 9.8,
+            "device_count": 42,
+            "first_detected_at": "2026-09-01T14:20:00Z",
+            "known_exploited": true,
+            "related_ids": [],
+            "remediated_at": null,
+            "severity": "critical",
+            "status": "active",
+            "vulnerability_id": "CVE-2026-1234"
+          },
+          {
+            "advisory": "osv",
+            "cvss_score": 7.2,
+            "device_count": 3,
+            "first_detected_at": "2026-09-03T08:11:00Z",
+            "known_exploited": false,
+            "related_ids": [
+              "CVE-2021-23337"
+            ],
+            "remediated_at": null,
+            "severity": "high",
+            "status": "active",
+            "vulnerability_id": "GHSA-4w2j-2rg4-5mjw"
+          }
+        ],
+        "properties": {
+          "advisory": {
+            "description": "Where the vulnerability's record comes from. `nvd`: the NIST National Vulnerability Database, for a CVE. `osv`: the OSV database, for a GitHub Security Advisory.",
+            "enum": [
+              "nvd",
+              "osv"
+            ],
+            "title": "Advisory",
+            "type": "string"
+          },
+          "cvss_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The CVSS base score, 0 to 10. Null when the advisory has none.",
+            "title": "Cvss Score"
+          },
+          "device_count": {
+            "description": "How many devices the vulnerability is detected on now.",
+            "title": "Device Count",
+            "type": "integer"
+          },
+          "first_detected_at": {
+            "description": "When the vulnerability was first detected on a device.",
+            "format": "date-time",
+            "title": "First Detected At",
+            "type": "string"
+          },
+          "known_exploited": {
+            "description": "Whether the vulnerability is in the CISA Known Exploited Vulnerabilities (KEV) catalog. The catalog lists CVEs, so an `osv` advisory takes the value of the first id in `related_ids`.",
+            "title": "Known Exploited",
+            "type": "boolean"
+          },
+          "related_ids": {
+            "description": "The other ids of the same vulnerability: for an `osv` advisory, the CVEs it describes. Always empty for an `nvd` advisory (a CVE).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Related Ids",
+            "type": "array"
+          },
+          "remediated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the vulnerability was last remediated on every device. Null while detected.",
+            "title": "Remediated At"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The CVSS severity. Null when the advisory has none.",
+            "title": "Severity"
+          },
+          "status": {
+            "description": "`active`: detected and not accepted. `risk_accepted`: detected, and the risk is accepted. `remediated`: no longer detected on any device.",
+            "enum": [
+              "active",
+              "risk_accepted",
+              "remediated"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "vulnerability_id": {
+            "description": "The vulnerability's id: a CVE id such as `CVE-2026-1234`, or a GitHub Security Advisory id such as `GHSA-4w2j-2rg4-5mjw`.",
+            "title": "Vulnerability Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vulnerability_id",
+          "advisory",
+          "related_ids",
+          "severity",
+          "cvss_score",
+          "known_exploited",
+          "status",
+          "device_count",
+          "first_detected_at",
+          "remediated_at"
+        ],
+        "title": "VulnerabilitySummary",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
+      "VulnerabilitySummaryList": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/VulnerabilitySummary"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "VulnerabilitySummaryList",
+        "type": "object",
+        "x-scalar-ignore": true
+      },
       "WallpaperConfiguration": {
         "additionalProperties": false,
         "description": "Wallpaper settings.\n\nInclude a platform section exactly when that family is in 'install_on_device_families'.\nDo not use the same image for more than one screen.",
@@ -54403,7 +55524,7 @@
             "$ref": "#/components/schemas/WallpaperConfigurationRead"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. Must include at least one of `iphone` or `ipad`. macOS is not supported.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "iphone",
@@ -54411,7 +55532,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -54436,6 +55556,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Wallpaper",
@@ -54895,7 +56016,7 @@
             "$ref": "#/components/schemas/WebclipConfigurationRead"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. Must include at least one of `iphone` or `ipad`. macOS is not supported today.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "enum": [
                 "iphone",
@@ -54903,7 +56024,6 @@
               ],
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -54928,6 +56048,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Web Clip",
@@ -55843,15 +56964,11 @@
             "$ref": "#/components/schemas/WindowsBitLockerConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "windows"
-            ],
-            "description": "Device families this item targets. Must be `[\"windows\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "windows",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -55876,6 +56993,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Windows BitLocker",
@@ -56176,7 +57294,7 @@
             "$ref": "#/components/schemas/WindowsCustomScriptConfigurationRead"
           },
           "install_on_device_families": {
-            "description": "Device families this item targets. Always `[\"windows\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "windows",
               "type": "string"
@@ -58900,15 +60018,11 @@
             "$ref": "#/components/schemas/WindowsDefenderConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "windows"
-            ],
-            "description": "Device families this item targets. Must be `[\"windows\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "windows",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -58933,6 +60047,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Windows Defender",
@@ -59072,15 +60187,11 @@
             "$ref": "#/components/schemas/WindowsFirewallConfiguration"
           },
           "install_on_device_families": {
-            "default": [
-              "windows"
-            ],
-            "description": "Device families this item targets. Must be `[\"windows\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "windows",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -60430,15 +61541,11 @@
             "$ref": "#/components/schemas/WindowsManagedOsConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "windows"
-            ],
-            "description": "Device families this item targets. Must be `[\"windows\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "windows",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -60472,6 +61579,7 @@
           "type",
           "name",
           "catalog_reference",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Windows Managed Os",
@@ -61364,15 +62472,11 @@
             "$ref": "#/components/schemas/WindowsUpdateConfigurationRead"
           },
           "install_on_device_families": {
-            "default": [
-              "windows"
-            ],
-            "description": "Device families this item targets. Must be `[\"windows\"]`.",
+            "description": "Device families this item targets. Empty for an item that targets no family.",
             "items": {
               "const": "windows",
               "type": "string"
             },
-            "minItems": 1,
             "title": "Install On Device Families",
             "type": "array"
           },
@@ -61397,6 +62501,7 @@
         "required": [
           "name",
           "type",
+          "install_on_device_families",
           "configuration"
         ],
         "title": "Windows Update",
@@ -63677,7 +64782,7 @@
     },
     "/api/v2/ai-governance/apps": {
       "get": {
-        "description": "Returns the active catalog apps that the tenant's current devices have observed. An app stays in the list with\nan `observed_device_count` of 0 after devices stop observing it. It leaves the list only when its last observing\ndevice is deleted.\n\nFilters combine with AND. A filter you repeat matches any of its values. Filters never change an item's counts.\nAn unknown parameter, an empty value, or a non-repeatable parameter sent more than once returns 400.\n`X-Total-Count` is the number of items that match the filters, across all pages.\n\nEach page is consistent, but the list can change between pages, because observation and activity windows move\nwith the clock. To export every app, sort by `name`. To sync new apps, sort by `first_observed_at`.",
+        "description": "Returns the active catalog apps that the tenant's current devices observe, as `observed_device_count` counts\nthem. An app uninstalled from a current device since the start of the UTC hour 7 days ago stays in the list with\nan `observed_device_count` of 0. Otherwise an app leaves the list once no current device observes it.\n\nFilters combine with AND. A filter you repeat matches any of its values. Filters never change an item's counts.\nAn unknown parameter, an empty value, or a non-repeatable parameter sent more than once returns 400.\n`X-Total-Count` is the number of items that match the filters, across all pages.\n\nEach page is consistent, but the list can change between pages, because observation and activity windows move\nwith the clock. To export every app, sort by `name`. To sync new apps, sort by `first_observed_at`.",
         "operationId": "list-ai-apps",
         "parameters": [
           {
@@ -66487,11 +67592,11 @@
         ]
       },
       "post": {
-        "description": "Store one file and attach it to the named actions.\n\n``upload_type`` is one of the catalog types. A zip, a rejected file\ntype, or a file over the size limit is a 400. Unknown ``action_ids`` are\nignored; ``data.action_ids`` contains the links that were created. The\nresponse includes a time-limited download URL when signing is available.",
+        "description": "Store one file and attach it to the named actions.\n\nAttaching changes each action's evidence and may start it, so naming\n``action_ids`` also requires the token to be allowed to update each of\nthose actions; otherwise the request is a 403 and nothing is stored.\n``upload_type`` is one of the catalog types. A zip, a rejected file\ntype, or a file over the size limit is a 400. Unknown ``action_ids`` are\nignored; ``data.action_ids`` contains the links that were created. The\nresponse includes a time-limited download URL when signing is available.",
         "operationId": "upload-artifact",
         "parameters": [
           {
-            "description": "Action ids to attach. Repeat the parameter for more than one. Ids that do not name an action in this tenant are ignored; the response lists the action ids actually linked.",
+            "description": "Action ids to attach, at most 100. Repeat the parameter for more than one. The token must be allowed to update each one. Ids that do not name an action in this tenant are ignored; the response lists the action ids actually linked.",
             "in": "query",
             "name": "action_ids",
             "required": false,
@@ -66502,13 +67607,14 @@
                     "format": "uuid",
                     "type": "string"
                   },
+                  "maxItems": 100,
                   "type": "array"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Action ids to attach. Repeat the parameter for more than one. Ids that do not name an action in this tenant are ignored; the response lists the action ids actually linked.",
+              "description": "Action ids to attach, at most 100. Repeat the parameter for more than one. The token must be allowed to update each one. Ids that do not name an action in this tenant are ignored; the response lists the action ids actually linked.",
               "title": "Action Ids"
             }
           }
@@ -66562,6 +67668,16 @@
               }
             },
             "description": "Not authenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Permission denied"
           },
           "405": {
             "content": {
@@ -108301,6 +109417,1849 @@
           "Uploads"
         ]
       }
+    },
+    "/api/v2/vulnerability-management/detections": {
+      "get": {
+        "description": "Lists current detections: one item for each vulnerable application, operating system or package on a device. A detection leaves the list when the software is no longer vulnerable. Excluded devices are not listed.\n\nResults are sorted by `device_id`, then `id`, both ascending.\n\nTo match any of several values, repeat a filter. Different filters must all match. When more results exist, the `Link` header has the URL of the next page with `rel=\"next\"`.",
+        "operationId": "list-vulnerability-detections",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/vulnmgmt_limit"
+          },
+          {
+            "$ref": "#/components/parameters/vulnmgmt_cursor"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "vulnerability_id",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "device_id",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "os_type",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "macos",
+                  "windows"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "software_type",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "application",
+                  "operating_system"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "$ref": "#/components/parameters/vulnmgmt_X-Request-Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VulnerabilityDetectionItemList"
+                }
+              }
+            },
+            "description": "A page of detections.",
+            "headers": {
+              "Link": {
+                "description": "RFC 8288 pagination link. Present with rel=\"next\" only when a further page exists; omitted on the last page.",
+                "example": "</api/v2/vulnerability-management/detections?cursor=opaque_token>; rel=\"next\"",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Invalid query parameters. `type`: `https://api-docs.iru.com/problems/invalid-query`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not authenticated. `type`: `https://api-docs.iru.com/problems/not-authenticated`.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Capability not enabled. `type`: `https://api-docs.iru.com/problems/capability-not-enabled`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Method not allowed. `type`: `https://api-docs.iru.com/problems/method-not-allowed`.",
+            "headers": {
+              "Allow": {
+                "$ref": "#/components/headers/Allow"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unsupported media type. `type`: `https://api-docs.iru.com/problems/unsupported-media-type`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unavailable. `type`: `https://api-docs.iru.com/problems/unavailable`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/vulnmgmt_Retry-After"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Internal server error. `type`: `https://api-docs.iru.com/problems/internal-error`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "tokenAuth": []
+          }
+        ],
+        "summary": "List vulnerability detections",
+        "tags": [
+          "Vulnerability Management"
+        ]
+      }
+    },
+    "/api/v2/vulnerability-management/detections/{detection_id}": {
+      "get": {
+        "description": "Returns one current detection, the same object as an item of the detection list. A detection that is no longer current, or that the list does not include, returns 404.",
+        "operationId": "get-vulnerability-detection",
+        "parameters": [
+          {
+            "description": "The detection's id, as `id` in the list.",
+            "in": "path",
+            "name": "detection_id",
+            "required": true,
+            "schema": {
+              "description": "The detection's id, as `id` in the list.",
+              "maxLength": 128,
+              "pattern": "^[^\\x00]*$",
+              "title": "Detection Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/vulnmgmt_X-Request-Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VulnerabilityDetectionItemData"
+                }
+              }
+            },
+            "description": "The detection.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "A parameter is not valid. `type`: `https://api-docs.iru.com/problems/invalid-query`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not authenticated. `type`: `https://api-docs.iru.com/problems/not-authenticated`.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Capability not enabled. `type`: `https://api-docs.iru.com/problems/capability-not-enabled`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not found. `type`: `https://api-docs.iru.com/problems/not-found`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Method not allowed. `type`: `https://api-docs.iru.com/problems/method-not-allowed`.",
+            "headers": {
+              "Allow": {
+                "$ref": "#/components/headers/Allow"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unsupported media type. `type`: `https://api-docs.iru.com/problems/unsupported-media-type`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unavailable. `type`: `https://api-docs.iru.com/problems/unavailable`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/vulnmgmt_Retry-After"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Internal server error. `type`: `https://api-docs.iru.com/problems/internal-error`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "tokenAuth": []
+          }
+        ],
+        "summary": "Get a vulnerability detection",
+        "tags": [
+          "Vulnerability Management"
+        ]
+      }
+    },
+    "/api/v2/vulnerability-management/devices": {
+      "get": {
+        "description": "Lists the devices that have vulnerability detections, each with its count of active vulnerabilities by severity and of known exploited ones. Each vulnerability id counts once per device, however many detections it has there. Risk accepted vulnerabilities are not counted. A device leaves the list when it has no detections left. Excluded devices are not listed unless `show_excluded_devices` asks for them.\n\nThis list is updated shortly after detections change, so for a short time it can differ from the detection list (`GET /v2/vulnerability-management/detections`).\n\nResults are sorted by the `sort` parameter (default: `-total_count`). Nulls sort last, and ties are broken by `device_id` (ascending).\n\nTo match any of several values, repeat a filter. Different filters must all match. The `X-Total-Count` header has the number of matching devices. When more results exist, the `Link` header has the URL of the next page with `rel=\"next\"`.",
+        "operationId": "list-vulnerability-devices",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/vulnmgmt_limit"
+          },
+          {
+            "$ref": "#/components/parameters/vulnmgmt_cursor"
+          },
+          {
+            "description": "Case-insensitive substring match on `name`, `serial_number` and `model`.",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "pattern": "^[^\\x00]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Case-insensitive substring match on `name`, `serial_number` and `model`.",
+              "title": "Search"
+            }
+          },
+          {
+            "description": "The field to sort by. A `-` prefix sorts descending; no prefix or a `+` prefix sorts ascending. Default `-total_count`. Nulls sort last, and ties are broken by `device_id` ascending. Fields: `name`, `serial_number`, `os_type`, `os_version`, `model`, `blueprint_name`, `asset_tag`, `exploit_count`, `critical_count`, `high_count`, `medium_count`, `low_count`, `total_count`, `status`.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The field to sort by. A `-` prefix sorts descending; no prefix or a `+` prefix sorts ascending. Default `-total_count`. Nulls sort last, and ties are broken by `device_id` ascending. Fields: `name`, `serial_number`, `os_type`, `os_version`, `model`, `blueprint_name`, `asset_tag`, `exploit_count`, `critical_count`, `high_count`, `medium_count`, `low_count`, `total_count`, `status`.",
+              "title": "Sort"
+            }
+          },
+          {
+            "description": "Which devices to list by exclusion. `no` (default) leaves out excluded devices, `yes` lists every device, and `only` lists only excluded devices.",
+            "in": "query",
+            "name": "show_excluded_devices",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ShowExcludedDevicesValue",
+              "default": "no",
+              "description": "Which devices to list by exclusion. `no` (default) leaves out excluded devices, `yes` lists every device, and `only` lists only excluded devices."
+            }
+          },
+          {
+            "description": "Which devices to list by check-in. `yes` (default) lists every device, `no` leaves out offline devices, and `only` lists only offline devices. A device is offline when it never checked in or did not check in recently.",
+            "in": "query",
+            "name": "show_offline_devices",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ShowOfflineDevicesValue",
+              "default": "yes",
+              "description": "Which devices to list by check-in. `yes` (default) lists every device, `no` leaves out offline devices, and `only` lists only offline devices. A device is offline when it never checked in or did not check in recently."
+            }
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "os_type",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "macos",
+                  "windows"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "os_version",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "blueprint_id",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Leaves out devices in this blueprint. Repeat the parameter to leave out several.",
+            "explode": true,
+            "in": "query",
+            "name": "blueprint_id_not",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "asset_tag",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "serial_number",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "The name of a tag on the device. Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Leaves out devices with this tag name. Repeat the parameter to leave out several.",
+            "explode": true,
+            "in": "query",
+            "name": "tag_not",
+            "required": false,
+            "schema": {
+              "items": {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "active",
+                  "risk_accepted"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "The lowest `exploit_count` to list, inclusive.",
+            "in": "query",
+            "name": "exploit_count_gte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The highest `exploit_count` to list, inclusive.",
+            "in": "query",
+            "name": "exploit_count_lte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The lowest `critical_count` to list, inclusive.",
+            "in": "query",
+            "name": "critical_count_gte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The highest `critical_count` to list, inclusive.",
+            "in": "query",
+            "name": "critical_count_lte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The lowest `high_count` to list, inclusive.",
+            "in": "query",
+            "name": "high_count_gte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The highest `high_count` to list, inclusive.",
+            "in": "query",
+            "name": "high_count_lte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The lowest `medium_count` to list, inclusive.",
+            "in": "query",
+            "name": "medium_count_gte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The highest `medium_count` to list, inclusive.",
+            "in": "query",
+            "name": "medium_count_lte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The lowest `low_count` to list, inclusive.",
+            "in": "query",
+            "name": "low_count_gte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The highest `low_count` to list, inclusive.",
+            "in": "query",
+            "name": "low_count_lte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The lowest `total_count` to list, inclusive.",
+            "in": "query",
+            "name": "total_count_gte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The highest `total_count` to list, inclusive.",
+            "in": "query",
+            "name": "total_count_lte",
+            "required": false,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The earliest last check-in to list, inclusive. An ISO 8601 time.",
+            "in": "query",
+            "name": "last_check_in_gte",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The latest last check-in to list, inclusive. An ISO 8601 time.",
+            "in": "query",
+            "name": "last_check_in_lte",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/vulnmgmt_X-Request-Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VulnerabilityDeviceList"
+                }
+              }
+            },
+            "description": "A page of devices with their active vulnerability counts.",
+            "headers": {
+              "Link": {
+                "description": "RFC 8288 pagination link. Present with rel=\"next\" only when a further page exists; omitted on the last page.",
+                "example": "</api/v2/vulnerability-management/devices?cursor=opaque_token>; rel=\"next\"",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              },
+              "X-Total-Count": {
+                "description": "How many devices match the filters, across every page.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Invalid query parameters. `type`: `https://api-docs.iru.com/problems/invalid-query`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not authenticated. `type`: `https://api-docs.iru.com/problems/not-authenticated`.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Capability not enabled. `type`: `https://api-docs.iru.com/problems/capability-not-enabled`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Method not allowed. `type`: `https://api-docs.iru.com/problems/method-not-allowed`.",
+            "headers": {
+              "Allow": {
+                "$ref": "#/components/headers/Allow"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unsupported media type. `type`: `https://api-docs.iru.com/problems/unsupported-media-type`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unavailable. `type`: `https://api-docs.iru.com/problems/unavailable`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/vulnmgmt_Retry-After"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Internal server error. `type`: `https://api-docs.iru.com/problems/internal-error`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "tokenAuth": []
+          }
+        ],
+        "summary": "List devices with their vulnerability counts",
+        "tags": [
+          "Vulnerability Management"
+        ]
+      }
+    },
+    "/api/v2/vulnerability-management/devices/exclude": {
+      "post": {
+        "description": "Excludes up to 100 devices from vulnerability management. An excluded device no longer appears in the detection list and is not counted in `device_count`. This applies to every type of detection: applications, operating systems and Node.js packages. `device_count` updates shortly after the call. While a device's exclusion is active, no Slack alerts or SIEM events are sent for it. Alerts and events not sent during that time are not sent later.\n\nEvery device gets the same `expires_at`, `ticket_url` and `comment`. Only `device_ids` is required. Omit `expires_at`, or send null, for an exclusion with no expiry. For a device whose active exclusion has the same values, the call returns that exclusion unchanged. For any other device, it records a new exclusion.\n\nThe call excludes all the devices or none. If an id is not a device of your tenant, nothing changes and the response is `400`, with one error for each such id.\n\nTo remove an exclusion, use the web app.\n\nRate limit: 5 requests per second per tenant for this operation. Above that, the response is `429` with `Retry-After`. `Idempotency-Key` is ignored.",
+        "operationId": "exclude-vulnerability-devices",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/vulnmgmt_X-Request-Id"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExcludeDevicesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExcludedDeviceList"
+                }
+              }
+            },
+            "description": "The exclusion in force for each device, in the order of `device_ids`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "The request body or a parameter is not valid. `type`: `https://api-docs.iru.com/problems/invalid-query`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not authenticated. `type`: `https://api-docs.iru.com/problems/not-authenticated`.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Capability not enabled. `type`: `https://api-docs.iru.com/problems/capability-not-enabled`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Method not allowed. `type`: `https://api-docs.iru.com/problems/method-not-allowed`.",
+            "headers": {
+              "Allow": {
+                "$ref": "#/components/headers/Allow"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Content too large. `type`: `https://api-docs.iru.com/problems/content-too-large`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unsupported media type. `type`: `https://api-docs.iru.com/problems/unsupported-media-type`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Too many requests. `type`: `https://api-docs.iru.com/problems/throttled`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/vulnmgmt_Retry-After"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unavailable. `type`: `https://api-docs.iru.com/problems/unavailable`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/vulnmgmt_Retry-After"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Internal server error. `type`: `https://api-docs.iru.com/problems/internal-error`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "tokenAuth": []
+          }
+        ],
+        "summary": "Exclude devices from vulnerability management",
+        "tags": [
+          "Vulnerability Management"
+        ]
+      }
+    },
+    "/api/v2/vulnerability-management/vulnerabilities": {
+      "get": {
+        "description": "Lists the vulnerabilities detected on your devices, remediated ones included: one item per CVE or GitHub Security Advisory (GHSA). Excluded devices are not counted. For a GHSA, `related_ids` lists the CVEs it covers, and those CVEs can also be items.\n\nThis list is updated shortly after detections change, so for a short time it can differ from the detection list (`GET /v2/vulnerability-management/detections`).\n\nResults are sorted by `cvss_score` (highest first, unscored last), then `device_count` (highest first), then `vulnerability_id` (ascending).\n\nTo match any of several values, repeat a filter. Different filters must all match. When more results exist, the `Link` header has the URL of the next page with `rel=\"next\"`.",
+        "operationId": "list-vulnerabilities",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/vulnmgmt_limit"
+          },
+          {
+            "$ref": "#/components/parameters/vulnmgmt_cursor"
+          },
+          {
+            "description": "Case-insensitive substring match on `vulnerability_id`, on each id in `related_ids`, and on the names of the affected software.",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "pattern": "^[^\\x00]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Case-insensitive substring match on `vulnerability_id`, on each id in `related_ids`, and on the names of the affected software.",
+              "title": "Search"
+            }
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "advisory",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "nvd",
+                  "osv"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low",
+                  "none"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Repeat the parameter to match any of several values.",
+            "explode": true,
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "items": {
+                "enum": [
+                  "active",
+                  "risk_accepted",
+                  "remediated"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "`true`: only vulnerabilities in the CISA Known Exploited Vulnerabilities (KEV) catalog. `false`: only the others.",
+            "in": "query",
+            "name": "known_exploited",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "The lowest `cvss_score` to list, inclusive: 0 to 10.",
+            "in": "query",
+            "name": "cvss_score_gte",
+            "required": false,
+            "schema": {
+              "maximum": 10,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "description": "The highest `cvss_score` to list, inclusive: 0 to 10.",
+            "in": "query",
+            "name": "cvss_score_lte",
+            "required": false,
+            "schema": {
+              "maximum": 10,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/vulnmgmt_X-Request-Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VulnerabilitySummaryList"
+                }
+              }
+            },
+            "description": "A page of vulnerabilities.",
+            "headers": {
+              "Link": {
+                "description": "RFC 8288 pagination link. Present with rel=\"next\" only when a further page exists; omitted on the last page.",
+                "example": "</api/v2/vulnerability-management/vulnerabilities?cursor=opaque_token>; rel=\"next\"",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Invalid query parameters. `type`: `https://api-docs.iru.com/problems/invalid-query`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not authenticated. `type`: `https://api-docs.iru.com/problems/not-authenticated`.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Capability not enabled. `type`: `https://api-docs.iru.com/problems/capability-not-enabled`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Method not allowed. `type`: `https://api-docs.iru.com/problems/method-not-allowed`.",
+            "headers": {
+              "Allow": {
+                "$ref": "#/components/headers/Allow"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unsupported media type. `type`: `https://api-docs.iru.com/problems/unsupported-media-type`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unavailable. `type`: `https://api-docs.iru.com/problems/unavailable`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/vulnmgmt_Retry-After"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Internal server error. `type`: `https://api-docs.iru.com/problems/internal-error`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "tokenAuth": []
+          }
+        ],
+        "summary": "List vulnerabilities",
+        "tags": [
+          "Vulnerability Management"
+        ]
+      }
+    },
+    "/api/v2/vulnerability-management/vulnerabilities/{vulnerability_id}": {
+      "get": {
+        "description": "Returns one vulnerability, with its advisory details and its risk acceptance, if any.",
+        "operationId": "get-vulnerability",
+        "parameters": [
+          {
+            "description": "The vulnerability's id, as `vulnerability_id` in the list.",
+            "in": "path",
+            "name": "vulnerability_id",
+            "required": true,
+            "schema": {
+              "description": "The vulnerability's id, as `vulnerability_id` in the list.",
+              "maxLength": 128,
+              "pattern": "^[^\\x00]*$",
+              "title": "Vulnerability Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/vulnmgmt_X-Request-Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VulnerabilityDetailsData"
+                }
+              }
+            },
+            "description": "The vulnerability.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "A parameter is not valid. `type`: `https://api-docs.iru.com/problems/invalid-query`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not authenticated. `type`: `https://api-docs.iru.com/problems/not-authenticated`.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Capability not enabled. `type`: `https://api-docs.iru.com/problems/capability-not-enabled`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not found. `type`: `https://api-docs.iru.com/problems/not-found`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Method not allowed. `type`: `https://api-docs.iru.com/problems/method-not-allowed`.",
+            "headers": {
+              "Allow": {
+                "$ref": "#/components/headers/Allow"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unsupported media type. `type`: `https://api-docs.iru.com/problems/unsupported-media-type`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unavailable. `type`: `https://api-docs.iru.com/problems/unavailable`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/vulnmgmt_Retry-After"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Internal server error. `type`: `https://api-docs.iru.com/problems/internal-error`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "tokenAuth": []
+          }
+        ],
+        "summary": "Get a vulnerability",
+        "tags": [
+          "Vulnerability Management"
+        ]
+      }
+    },
+    "/api/v2/vulnerability-management/vulnerabilities/{vulnerability_id}/accept-risk": {
+      "post": {
+        "description": "Accepts the risk of a vulnerability, a CVE or a GHSA. While the acceptance is active, the vulnerability's `status` is `risk_accepted`, unless it is `remediated`, and no Slack alerts or SIEM events are sent for the vulnerability. Alerts and events not sent during that time are not sent later. Accepting the risk of a remediated vulnerability is not allowed and returns `409`.\n\nEvery body field is optional. Send `{}`, or no body and no `Content-Type`, for an acceptance with no expiry. A call with the same values as the active acceptance returns it unchanged. A call with other values replaces it.\n\nTo remove an acceptance, use the web app.\n\nRate limit: 5 requests per second per tenant for this operation. Above that, the response is `429` with `Retry-After`. `Idempotency-Key` is ignored.",
+        "operationId": "accept-vulnerability-risk",
+        "parameters": [
+          {
+            "description": "The vulnerability's id, as `vulnerability_id` in the list: a CVE id or a GHSA id.",
+            "in": "path",
+            "name": "vulnerability_id",
+            "required": true,
+            "schema": {
+              "description": "The vulnerability's id, as `vulnerability_id` in the list: a CVE id or a GHSA id.",
+              "maxLength": 128,
+              "pattern": "^[^\\x00]*$",
+              "title": "Vulnerability Id",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/vulnmgmt_X-Request-Id"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptRiskRequest"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedRiskData"
+                }
+              }
+            },
+            "description": "The acceptance in force.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "The request body or a parameter is not valid. `type`: `https://api-docs.iru.com/problems/invalid-query`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not authenticated. `type`: `https://api-docs.iru.com/problems/not-authenticated`.",
+            "headers": {
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/WWW-Authenticate"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Capability not enabled. `type`: `https://api-docs.iru.com/problems/capability-not-enabled`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not found. `type`: `https://api-docs.iru.com/problems/not-found`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "405": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Method not allowed. `type`: `https://api-docs.iru.com/problems/method-not-allowed`.",
+            "headers": {
+              "Allow": {
+                "$ref": "#/components/headers/Allow"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Conflict. `type`: `https://api-docs.iru.com/problems/conflict`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Content too large. `type`: `https://api-docs.iru.com/problems/content-too-large`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unsupported media type. `type`: `https://api-docs.iru.com/problems/unsupported-media-type`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Too many requests. `type`: `https://api-docs.iru.com/problems/throttled`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/vulnmgmt_Retry-After"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unavailable. `type`: `https://api-docs.iru.com/problems/unavailable`.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/vulnmgmt_Retry-After"
+              },
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Internal server error. `type`: `https://api-docs.iru.com/problems/internal-error`.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/vulnmgmt_X-Request-Id"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "tokenAuth": []
+          }
+        ],
+        "summary": "Accept the risk of a vulnerability",
+        "tags": [
+          "Vulnerability Management"
+        ]
+      }
     }
   },
   "tags": [
@@ -108345,6 +111304,9 @@
     },
     {
       "name": "Uploads"
+    },
+    {
+      "name": "Vulnerability Management"
     }
   ],
   "x-ext-urls": {}
