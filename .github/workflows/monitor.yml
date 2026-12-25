@@ -40,7 +40,7 @@ jobs:
       # Format and level come from .oasdiff.yaml.
       - name: Build changelog
         if: steps.fetch.outputs.changed == 'true'
-        uses: oasdiff/oasdiff-action/changelog@df67b70d103a126bd04891f9cbe153c9b960fdc6 # v0.2.7
+        uses: oasdiff/oasdiff-action/changelog@3fe3c9d05cf99c7b9e85983096bba7cfada9d1d9 # v0.2.8
         with:
           base: openapi.json
           revision: new.json
